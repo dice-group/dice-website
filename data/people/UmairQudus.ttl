@@ -12,7 +12,6 @@ dice:UmairQudus a schema:Person ;
   schema:familyName "Qudus" ;
   schema:role dice:ResearchStaff ;
   schema:chat "@uqudus:chat.dice-research.org" ;
-  schema:phone <tel:+49-525160-5194> ;
   schema:fax <tel:> ;
   schema:email <mailto:uqudus@mail.uni-paderborn.de> ;
   schema:chat "@uqudus:chat.dice-research.org" ;
