@@ -22,14 +22,9 @@ export default function RagSearch() {
 
     const controller = new window.AbortController();
     const timeout = setTimeout(() => controller.abort(), 45000);
-    let endpoint = '';
 
     try {
-      const apiUrl = new URL('/api/rag', window.location.href);
-      // Local/LAN preview uses the API port; HTTPS deployments use a proxy.
-      if (apiUrl.protocol === 'http:') apiUrl.port = '8787';
-      endpoint = process.env.GATSBY_RAG_API_URL || apiUrl.toString();
-      const response = await fetch(endpoint, {
+      const response = await fetch(process.env.GATSBY_RAG_API_URL, {
         signal: controller.signal,
         method: 'POST',
         headers: {

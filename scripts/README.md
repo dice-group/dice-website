@@ -17,6 +17,22 @@ gatsby develop
 
    _Note: You'll also see a second link: _`http://localhost:8000/___graphql`_. This is a tool you can use to experiment with querying your data. Learn more about using this tool in the [Gatsby tutorial](https://www.gatsbyjs.org/tutorial/part-five/#introducing-graphiql)._
 
+## Optional Ask DICE search
+
+Set `GATSBY_RAG_API_URL` before starting Gatsby or building the site to display
+Ask DICE on the homepage. Use a public endpoint such as `/api/rag` if a proxy
+routes that path to a separate service. For GitHub Actions, set the repository
+variable of the same name. Leave it unset to hide the form.
+
+## Paper PDF ingestion
+
+Both deployment workflows prepare paper metadata from the generated RDF before
+building the site. After deployment, they send the papers to the external
+ingestion service and report the result in the GitHub Actions summary.
+Set the `RAG_INGESTION_TOKEN` repository secret. The `RAG_INGESTION_URL`
+repository variable defaults to `https://dice-research.org/api/rag/ingestion`.
+Ingestion runs independently of the Ask DICE form.
+
 ## What's inside?
 
 A quick look at the top-level files and directories you'll see in a Gatsby project.

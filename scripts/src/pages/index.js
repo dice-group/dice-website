@@ -81,15 +81,17 @@ export default function Home() {
         </div>
       </section>
 
-      <section
-        id="ask"
-        className="section rag-search-section"
-        aria-labelledby="ask-title"
-      >
-        <div className="container">
-          <RagSearch />
-        </div>
-      </section>
+      {process.env.GATSBY_RAG_API_URL && (
+        <section
+          id="ask"
+          className="section rag-search-section"
+          aria-labelledby="ask-title"
+        >
+          <div className="container">
+            <RagSearch />
+          </div>
+        </section>
+      )}
 
       <section id="projects" className="hero has-background-light">
         <div className="hero-body">
