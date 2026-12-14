@@ -3,8 +3,7 @@ import OpenAI from 'openai';
 import { RagError, ragStage } from './errors.mjs';
 
 const client = new OpenAI({
-  // Return a useful provider timeout before the browser's 45-second deadline.
-  timeout: 30000,
+  timeout: 150000,
   maxRetries: 0,
   apiKey: process.env.DICE_LLM_API_KEY || process.env.LLM_API_KEY,
   baseURL:
