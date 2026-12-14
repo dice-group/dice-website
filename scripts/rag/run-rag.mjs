@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadStore } from './entity-store.mjs';
 import { env, pipeline } from '@huggingface/transformers';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { askLlm } from './ask-rag.mjs';
@@ -18,21 +18,12 @@ const COLLECTION = process.env.QDRANT_COLLECTION || 'dice_rag';
 const ENTITY_STORE_PATH =
   process.env.RAG_ENTITY_STORE ||
   new URL('../../data/rag/entities.json', import.meta.url);
-let entityStore;
-try {
-  entityStore = JSON.parse(readFileSync(ENTITY_STORE_PATH, 'utf8'));
-} catch (error) {
-  throw new Error(
-    'Cannot load RAG entity store. Run npm run rag:entities or set RAG_ENTITY_STORE.',
-    { cause: error }
-  );
-}
+export const stateDir =
+  process.env.RAG_INGESTION_STATE_DIR || './data/rag/ingestion';
+export let entityStore = loadStore(stateDir, ENTITY_STORE_PATH);
 
-export function replacePapers(papers) {
-  for (const entity of Object.values(entityStore)) {
-    if (entity.kind === 'paper') delete entityStore[entity.id];
-  }
-  for (const paper of papers) entityStore[paper.id] = paper;
+export function replaceEntities(next) {
+  entityStore = next;
 }
 
 function getRdfEntity(id) {
@@ -633,14 +624,11 @@ async function runBroadCategoryQuery(question, kind) {
     },
   });
 
-  const items = response.points
-    .map(point => ({
-      name: point.payload?.name || point.payload?.uri || 'Unknown',
-      uri: point.payload?.uri || null,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  const itemNames = items.map(item => item.name);
+  const itemNames = response.points
+    .map(point => entityStore[point.payload?.uri])
+    .filter(Boolean)
+    .map(entity => entity.data.name || entity.data.title || entity.id)
+    .sort((a, b) => a.localeCompare(b));
 
   const context = [
     'SOURCE 1',

@@ -106,7 +106,7 @@ jobs:
         run: npx -y exoframe@6.2.0 -u -vvv -e https://dice-website.cs.upb.de -t "$EXO_TOKEN_DICE"
         env:
           EXO_TOKEN_DICE: ${{ secrets.EXO_TOKEN_DICE }}
-      - name: Trigger and report paper PDF ingestion
+      - name: Sync RAG entities and report paper PDF ingestion
         env:
           RAG_INGESTION_URL: ${{ vars.RAG_INGESTION_URL }}
           RAG_INGESTION_TOKEN: ${{ secrets.RAG_INGESTION_TOKEN }}

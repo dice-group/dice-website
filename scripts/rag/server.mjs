@@ -1,19 +1,13 @@
 import 'dotenv/config';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import {
-  existsSync,
-  readFileSync,
-  mkdirSync,
-  renameSync,
-  writeFileSync,
-  rmSync,
-} from 'node:fs';
+import { readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { replacePapers, runRag } from './run-rag.mjs';
+import { snapshotFrom, stageStore } from './entity-store.mjs';
+import { entityStore, replaceEntities, runRag, stateDir } from './run-rag.mjs';
 import { RagError, publicRagError } from './errors.mjs';
 
 const PORT = Number(process.env.RAG_PORT || 8787);
@@ -22,13 +16,10 @@ const ingestionReport = path.join(
   tmpdir(),
   `dice-ingestion-${randomUUID()}.json`
 );
-const stateDir = process.env.RAG_INGESTION_STATE_DIR || './data/rag/ingestion';
-const paperFile = path.join(stateDir, 'papers.json');
 const token = process.env.RAG_INGESTION_TOKEN;
 let ingestionDeployment = deployment;
 let ingestionStatus = 'disabled';
-if (existsSync(paperFile))
-  replacePapers(JSON.parse(readFileSync(paperFile, 'utf8')));
+let syncStats = {};
 
 function getIngestionReport() {
   let report = {};
@@ -37,6 +28,7 @@ function getIngestionReport() {
   } catch {}
   return {
     ...report,
+    ...syncStats,
     deployment: ingestionDeployment,
     status: ingestionStatus,
   };
@@ -51,7 +43,7 @@ async function triggerIngestion(req, res) {
   for await (const chunk of req) {
     size += chunk.length;
     if (size > 10 * 1024 * 1024)
-      return sendJson(res, 413, { error: 'Paper list too large' });
+      return sendJson(res, 413, { error: 'Entity snapshot too large' });
     chunks.push(chunk);
   }
   let payload;
@@ -60,31 +52,18 @@ async function triggerIngestion(req, res) {
   } catch {
     return sendJson(res, 400, { error: 'Invalid JSON' });
   }
-  const { deployment: id, papers } = payload || {};
-  // The worker removes missing publications, so never accept an empty snapshot.
-  if (
-    typeof id !== 'string' ||
-    !/^\d+-\d+$/.test(id) ||
-    !Array.isArray(papers) ||
-    !papers.length ||
-    !papers.every(
-      paper =>
-        paper?.kind === 'paper' &&
-        typeof paper.id === 'string' &&
-        paper.id.startsWith('https://dice-research.org/papers/') &&
-        paper.data &&
-        typeof paper.data === 'object'
-    )
-  )
-    return sendJson(res, 400, { error: 'Invalid deployment or papers' });
+  const id = payload?.deployment;
+  if (typeof id !== 'string' || !/^\d+-\d+$/.test(id))
+    return sendJson(res, 400, { error: 'Invalid deployment' });
   if (ingestionStatus === 'running')
     return sendJson(res, 409, { error: 'Ingestion already running' });
-
-  mkdirSync(stateDir, { recursive: true });
-  writeFileSync(paperFile + '.tmp', JSON.stringify(papers));
-  renameSync(paperFile + '.tmp', paperFile);
-  replacePapers(papers);
-  startIngestion(id);
+  let next;
+  try {
+    next = snapshotFrom(payload, entityStore);
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message });
+  }
+  startIngestion(id, next);
   sendJson(res, 202, { deployment: id });
 }
 
@@ -194,11 +173,15 @@ server.listen(PORT, '0.0.0.0', () => {
   if (process.env.RAG_INGEST_PAPERS === '1') startIngestion(deployment);
 });
 
-function startIngestion(id) {
+function startIngestion(id, next) {
+  mkdirSync(stateDir, { recursive: true });
   rmSync(ingestionReport, { force: true });
+  // The worker reads a private snapshot. Queries use the last successful
+  // snapshot until paper ingestion and the atomic rename both succeed.
+  const staged = stageStore(stateDir, entityStore, next || entityStore);
+  syncStats = {};
   ingestionDeployment = id;
   ingestionStatus = 'running';
-  mkdirSync(stateDir, { recursive: true });
   // flock is released by the OS on termination; no stale lock-file recovery.
   // The shared volume also serializes old/new containers during a rollout.
   const child = spawn(
@@ -215,15 +198,26 @@ function startIngestion(id) {
         ...process.env,
         RAG_DEPLOYMENT_ID: id,
         RAG_INGESTION_REPORT: ingestionReport,
-        ...(existsSync(paperFile) && { RAG_ENTITY_STORE: paperFile }),
+        RAG_ENTITY_STORE: staged.pending,
       },
     }
   );
-  child.on('error', error => {
+  child.on('error', error =>
+    console.error('Cannot launch paper ingestion:', error)
+  );
+  child.once('close', code => {
     ingestionStatus = 'failed';
-    console.error('Cannot launch paper ingestion:', error);
-  });
-  child.on('exit', code => {
-    ingestionStatus = code === 0 ? 'complete' : 'failed';
+    try {
+      if (code !== 0 || !next) {
+        rmSync(staged.pending, { force: true });
+        if (code !== 0) return;
+      } else {
+        syncStats = staged.commit();
+        replaceEntities(next);
+      }
+      ingestionStatus = 'complete';
+    } catch (error) {
+      console.error('Cannot finalize entity synchronization:', error);
+    }
   });
 }

@@ -26,6 +26,7 @@ mkdirSync(target, { recursive: true });
 // Explicit allowlist: never upload the checkout, .env files, or local caches.
 for (const filename of [
   'scripts/rag/server.mjs',
+  'scripts/rag/entity-store.mjs',
   'scripts/rag/errors.mjs',
   'scripts/rag/run-rag.mjs',
   'scripts/rag/ask-rag.mjs',
@@ -60,6 +61,9 @@ const config = {
     QDRANT_URL: process.env.RAG_QDRANT_URL,
     QDRANT_COLLECTION: process.env.RAG_QDRANT_COLLECTION || 'dice_rag',
     RAG_DEPLOYMENT_ID: process.env.RAG_DEPLOYMENT_ID || 'local',
+    ...(process.env.RAG_INGESTION_TOKEN
+      ? { RAG_INGESTION_TOKEN: process.env.RAG_INGESTION_TOKEN }
+      : {}),
     ...(process.env.QDRANT_API_KEY
       ? { QDRANT_API_KEY: process.env.QDRANT_API_KEY }
       : {}),

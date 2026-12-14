@@ -351,7 +351,12 @@ The current PDF pipeline is version 3.
 
 ## RDF / TTL changes
 
-After changing DICE RDF data:
+Regular and weekly deployments refresh context for existing entities through
+the ingestion endpoint. Role, contact and membership changes take effect after
+successful ingestion. The worker updates only publication and PDF vectors.
+Deleted records are filtered from search results. New non-paper records,
+changes to searchable non-paper text and removal of obsolete vectors still
+require an index update. For a full rebuild, run
 
 ```bash
 npm --prefix scripts run rag:entities
@@ -360,7 +365,9 @@ npm --prefix scripts run rag:embed
 npm --prefix scripts run rag:index
 ```
 
-Then rebuild the RAG container because `entities.json` is bundled into the image:
+Rebuilding the container updates its initial snapshot. A synchronized snapshot
+on the persistent volume takes precedence. Run the website sync after a full
+rebuild to refresh that snapshot.
 
 ```bash
 docker compose \
@@ -507,8 +514,8 @@ query embedding
 
 # Trigger ingestion from GitHub Actions
 
-Deploy and Weekly deploy publish the website, then send all paper records from
-the Gatsby prebuild to the independently hosted RAG server. Both jobs wait for
+Deploy and Weekly deploy publish the website, then send the complete RDF entity
+store to the independently hosted RAG server. Both jobs wait for
 the matching ingestion report and include the counts in the Actions summary.
 The RAG host keeps its own Qdrant, embedding and LLM settings.
 
@@ -519,8 +526,8 @@ The RAG host keeps its own Qdrant, embedding and LLM settings.
    The default also starts ingestion on server startup. A concurrent trigger
    returns HTTP 409 and fails the workflow.
 3. Build and start the updated service on the RAG host using step 7. Keep the
-   model-cache volume across restarts. It stores the latest paper list and
-   ingestion state. Other RDF entity updates still require the rebuild above.
+   model-cache volume across restarts. It stores the latest successful entity snapshot
+   and ingestion state.
 4. Route GET and POST at `https://dice-research.org/api/rag/ingestion` to
    the service or set the Actions variable `RAG_INGESTION_URL` to its full
    HTTPS endpoint. Forward the Authorization header and allow request bodies
@@ -528,8 +535,15 @@ The RAG host keeps its own Qdrant, embedding and LLM settings.
    `GATSBY_RAG_API_URL` to the full HTTPS URL ending in `/api/rag`.
    It defaults to `/api/rag` on the website.
 
-Each POST supplies a complete snapshot. The worker removes missing papers
-from Qdrant. Send only trusted builds to the production service.
+Upgrade the backend first. POST accepts `{ deployment, entities }`, with the
+generated object keyed by URI. Legacy `{ deployment, papers }` requests and
+existing `papers.json` volumes preserve all other records. The service stages
+the snapshot, runs the incremental paper worker, then atomically renames the
+snapshot to `entities.json` in the ingestion state directory and switches the
+in-memory store. A failed worker leaves the previous context active. Qdrant
+writes are incremental and may already have occurred. Retry the deployment to
+reconcile them. The worker removes missing papers from Qdrant. Send only
+complete, trusted builds to production.
 
 # Production notes
 
