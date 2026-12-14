@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { hash, pointId, kinds, syncEntityVectors } from './entity-vectors.mjs';
 import {
   readFileSync,
   writeFileSync,
@@ -28,14 +28,6 @@ import {
 const collection = process.env.QDRANT_COLLECTION || 'dice_rag';
 const url = process.env.QDRANT_URL || 'http://127.0.0.1:6333';
 const client = new QdrantClient({ url, apiKey: process.env.QDRANT_API_KEY });
-const hash = value => createHash('sha256').update(value).digest('hex');
-function pointId(value) {
-  const h = hash(value);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(
-    16,
-    20
-  )}-${h.slice(20, 32)}`;
-}
 const stateDir = process.env.RAG_INGESTION_STATE_DIR || './data/rag/ingestion';
 mkdirSync(stateDir, { recursive: true });
 const stateFile = path.join(stateDir, `${hash(`${url}/${collection}`)}.json`);
@@ -55,6 +47,8 @@ const report = {
   chunksAdded: 0,
   chunksRemoved: 0,
   metadataUpdated: 0,
+  entityVectorsAdded: 0,
+  entityVectorsRemoved: 0,
   papersRemoved: 0,
 };
 function atomicJson(filename, value) {
@@ -146,6 +140,10 @@ async function main() {
   // restored/empty database. A local state entry alone is never enough to skip.
   const existing = new Map();
   const metadata = new Map();
+  const indexed = new Map();
+  const syncEntities = process.env.RAG_PAPERS_ONLY !== '1';
+  const scanKinds = ['paper', 'paper_chunk'];
+  if (syncEntities) scanKinds.push(...kinds);
   let offset;
   do {
     const result = await client.scroll(collection, {
@@ -161,11 +159,13 @@ async function main() {
         'embeddingModel',
       ],
       filter: {
-        must: [{ key: 'kind', match: { any: ['paper', 'paper_chunk'] } }],
+        must: [{ key: 'kind', match: { any: scanKinds } }],
       },
     });
     for (const point of result.points) {
-      if (point.payload.kind === 'paper')
+      if (kinds.includes(point.payload.kind))
+        indexed.set(point.payload.uri, point.id);
+      else if (point.payload.kind === 'paper')
         metadata.set(point.payload.uri, point);
       else {
         const uri = point.payload.paperUri;
@@ -338,6 +338,16 @@ async function main() {
       atomicJson(reportFile, report);
     }
   }
+  if (syncEntities)
+    await syncEntityVectors({
+      entities,
+      indexed,
+      client,
+      collection,
+      embed,
+      model: EMBEDDING_VERSION,
+      report,
+    });
   report.status = 'complete';
 }
 

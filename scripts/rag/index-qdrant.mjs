@@ -1,6 +1,6 @@
 import fs from 'fs';
 import readline from 'readline';
-import crypto from 'crypto';
+import { pointId } from './entity-vectors.mjs';
 import { QdrantClient } from '@qdrant/js-client-rest';
 
 const INPUT = process.argv[2] || '../data/rag/rag_embeddings.jsonl';
@@ -16,18 +16,6 @@ const client = new QdrantClient({
   url: QDRANT_URL,
   apiKey: process.env.QDRANT_API_KEY,
 });
-
-function uriToUuid(uri) {
-  const hash = crypto.createHash('sha256').update(uri).digest('hex');
-
-  return [
-    hash.slice(0, 8),
-    hash.slice(8, 12),
-    hash.slice(12, 16),
-    hash.slice(16, 20),
-    hash.slice(20, 32),
-  ].join('-');
-}
 
 async function ensureCollection() {
   const collections = await client.getCollections();
@@ -95,7 +83,7 @@ async function main() {
     }
 
     batch.push({
-      id: uriToUuid(
+      id: pointId(
         doc.metadata.kind === 'paper_chunk' ? doc.id : doc.metadata.uri
       ),
 

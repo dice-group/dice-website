@@ -26,6 +26,7 @@ mkdirSync(target, { recursive: true });
 // Explicit allowlist: never upload the checkout, .env files, or local caches.
 for (const filename of [
   'scripts/rag/server.mjs',
+  'scripts/rag/entity-vectors.mjs',
   'scripts/rag/entity-store.mjs',
   'scripts/rag/errors.mjs',
   'scripts/rag/run-rag.mjs',

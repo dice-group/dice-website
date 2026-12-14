@@ -353,10 +353,13 @@ The current PDF pipeline is version 3.
 
 Regular and weekly deployments refresh context for existing entities through
 the ingestion endpoint. Role, contact and membership changes take effect after
-successful ingestion. The worker updates only publication and PDF vectors.
-Deleted records are filtered from search results. New non-paper records,
-changes to searchable non-paper text and removal of obsolete vectors still
-require an index update. For a full rebuild, run
+successful ingestion. The worker reconciles people, projects, groups, demos,
+partners, funders and awards against Qdrant by URI. It embeds missing records
+and removes website vectors for deleted URIs. Existing non-paper vectors are
+preserved, so a change to searchable text such as a new name or topic needs a
+rebuild to affect semantic ranking. The current details are available for
+context immediately after sync. Older snapshots without entity types and
+paper-only requests skip non-paper vector changes. For a full rebuild, run
 
 ```bash
 npm --prefix scripts run rag:entities
@@ -542,7 +545,7 @@ the snapshot, runs the incremental paper worker, then atomically renames the
 snapshot to `entities.json` in the ingestion state directory and switches the
 in-memory store. A failed worker leaves the previous context active. Qdrant
 writes are incremental and may already have occurred. Retry the deployment to
-reconcile them. The worker removes missing papers from Qdrant. Send only
+reconcile them. The worker removes deleted website records from Qdrant. Send only
 complete, trusted builds to production.
 
 # Production notes

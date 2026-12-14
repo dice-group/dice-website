@@ -63,7 +63,7 @@ async function triggerIngestion(req, res) {
   } catch (error) {
     return sendJson(res, 400, { error: error.message });
   }
-  startIngestion(id, next);
+  startIngestion(id, next, payload.entities === undefined);
   sendJson(res, 202, { deployment: id });
 }
 
@@ -173,7 +173,7 @@ server.listen(PORT, '0.0.0.0', () => {
   if (process.env.RAG_INGEST_PAPERS === '1') startIngestion(deployment);
 });
 
-function startIngestion(id, next) {
+function startIngestion(id, next, papersOnly = false) {
   mkdirSync(stateDir, { recursive: true });
   rmSync(ingestionReport, { force: true });
   // The worker reads a private snapshot. Queries use the last successful
@@ -199,6 +199,7 @@ function startIngestion(id, next) {
         RAG_DEPLOYMENT_ID: id,
         RAG_INGESTION_REPORT: ingestionReport,
         RAG_ENTITY_STORE: staged.pending,
+        RAG_PAPERS_ONLY: papersOnly ? '1' : '0',
       },
     }
   );
