@@ -1,15 +1,46 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 
 const endpoint =
-  process.argv[2] || 'https://dice-research.org/api/rag/ingestion';
+  process.env.RAG_INGESTION_URL ||
+  'https://dice-research.org/api/rag/ingestion';
 const deployment = process.env.RAG_DEPLOYMENT_ID;
 if (!deployment) throw new Error('RAG_DEPLOYMENT_ID is required');
+const token = process.env.RAG_INGESTION_TOKEN;
+if (!token) throw new Error('RAG_INGESTION_TOKEN is required');
+if (new URL(endpoint).protocol !== 'https:')
+  throw new Error('RAG_INGESTION_URL must use HTTPS');
+
+const entities = JSON.parse(
+  readFileSync(new URL('../../data/rag/entities.json', import.meta.url), 'utf8')
+);
+const papers = Object.values(entities).filter(
+  entity => entity.kind === 'paper'
+);
+if (!papers.length) throw new Error('Refusing to ingest an empty paper list');
+
+const response = await fetch(endpoint, {
+  method: 'POST',
+  redirect: 'error',
+  headers: {
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json',
+  },
+  body: JSON.stringify({ deployment, papers }),
+  signal: AbortSignal.timeout(60000),
+});
+if (
+  response.status !== 202 ||
+  (await response.json()).deployment !== deployment
+)
+  throw new Error(`RAG did not accept ingestion (HTTP ${response.status})`);
+
 const deadline = Date.now() + 4 * 60 * 60 * 1000;
 while (Date.now() < deadline) {
   let report;
   try {
     const response = await fetch(endpoint, {
+      cache: 'no-store',
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

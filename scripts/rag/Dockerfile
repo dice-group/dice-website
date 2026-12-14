@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils u
     && rm -rf /var/lib/apt/lists/*
 COPY scripts/rag/docker/package.json scripts/rag/docker/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
-COPY scripts/rag/server.mjs scripts/rag/run-rag.mjs scripts/rag/ask-rag.mjs ./scripts/rag/
+COPY scripts/rag/server.mjs scripts/rag/run-rag.mjs scripts/rag/ask-rag.mjs scripts/rag/errors.mjs ./scripts/rag/
 COPY scripts/rag/embedding-config.mjs scripts/rag/ingest-papers.mjs scripts/rag/pdf-chunks.mjs ./scripts/rag/
 COPY data/rag/entities.json ./data/rag/entities.json
 RUN mkdir -p /app/model-cache && chown node:node /app/model-cache

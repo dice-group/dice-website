@@ -2,6 +2,7 @@
 !scripts/
 !scripts/rag/
 !scripts/rag/server.mjs
+!scripts/rag/errors.mjs
 !scripts/rag/run-rag.mjs
 !scripts/rag/ask-rag.mjs
 !scripts/rag/embedding-config.mjs

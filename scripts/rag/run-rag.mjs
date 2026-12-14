@@ -28,6 +28,13 @@ try {
   );
 }
 
+export function replacePapers(papers) {
+  for (const entity of Object.values(entityStore)) {
+    if (entity.kind === 'paper') delete entityStore[entity.id];
+  }
+  for (const paper of papers) entityStore[paper.id] = paper;
+}
+
 function getRdfEntity(id) {
   const entity = entityStore[id];
   if (!entity)

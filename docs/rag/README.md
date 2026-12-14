@@ -505,6 +505,32 @@ query embedding
 
 ---
 
+# Trigger ingestion from GitHub Actions
+
+Deploy and Weekly deploy publish the website, then send all paper records from
+the Gatsby prebuild to the independently hosted RAG server. Both jobs wait for
+the matching ingestion report and include the counts in the Actions summary.
+The RAG host keeps its own Qdrant, embedding and LLM settings.
+
+1. Set a random shared secret as `RAG_INGESTION_TOKEN` in the RAG host's
+   Compose environment and as a GitHub Actions repository secret of the same
+   name. Without it the server rejects ingestion requests.
+2. Set `RAG_INGEST_PAPERS=0` on the host to run ingestion only on request.
+   The default also starts ingestion on server startup. A concurrent trigger
+   returns HTTP 409 and fails the workflow.
+3. Build and start the updated service on the RAG host using step 7. Keep the
+   model-cache volume across restarts. It stores the latest paper list and
+   ingestion state. Other RDF entity updates still require the rebuild above.
+4. Route GET and POST at `https://dice-research.org/api/rag/ingestion` to
+   the service or set the Actions variable `RAG_INGESTION_URL` to its full
+   HTTPS endpoint. Forward the Authorization header and allow request bodies
+   up to 10 MiB. For a separate public query URL, set the Actions variable
+   `GATSBY_RAG_API_URL` to the full HTTPS URL ending in `/api/rag`.
+   It defaults to `/api/rag` on the website.
+
+Each POST supplies a complete snapshot. The worker removes missing papers
+from Qdrant. Send only trusted builds to the production service.
+
 # Production notes
 
 Production needs more than the local setup:
