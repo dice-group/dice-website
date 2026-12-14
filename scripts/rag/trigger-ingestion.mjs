@@ -65,6 +65,8 @@ while (Date.now() < deadline) {
         'Entities updated': report.entitiesUpdated,
         'Entities removed': report.entitiesRemoved,
         'Non-paper vectors added': report.entityVectorsAdded,
+        'Non-paper vectors refreshed after renames':
+          report.entityVectorsRenamed,
         'Non-paper vectors removed': report.entityVectorsRemoved,
         'Papers found': report.papersFound,
         'With PDF URL': report.withPdfUrl,

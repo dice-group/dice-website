@@ -125,6 +125,17 @@ function walk(dir) {
           const values = entity.data[field] || (entity.data[field] = []);
           if (!values.includes(object.value)) values.push(object.value);
         } else {
+          // A project and an award can share one URI. Keep both names searchable.
+          if (
+            field === 'name' &&
+            entity.data.name &&
+            entity.data.name !== object.value
+          ) {
+            const aliases =
+              entity.data.alternateNames || (entity.data.alternateNames = []);
+            if (!aliases.includes(entity.data.name))
+              aliases.push(entity.data.name);
+          }
           entity.data[field] = object.value;
         }
       }

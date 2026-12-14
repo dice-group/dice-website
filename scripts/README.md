@@ -33,8 +33,8 @@ synchronized count and report entity changes and paper ingestion statistics
 in the GitHub Actions summary. The service refreshes context for all records
 and maintains paper and PDF vectors. It also adds missing vectors for people,
 projects, groups, demos, partners, funders and awards and removes vectors for
-deleted records. Edits to existing non-paper records refresh context while
-preserving their embeddings.
+deleted records. Renaming a record refreshes its embedding at the same URI.
+Other non-paper edits refresh context and preserve the existing embedding.
 
 Set the `RAG_INGESTION_TOKEN` repository secret. The `RAG_INGESTION_URL`
 repository variable defaults to `https://dice-research.org/api/rag/ingestion`.
