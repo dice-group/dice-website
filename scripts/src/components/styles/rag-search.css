@@ -1,0 +1,231 @@
+.rag-search-section {
+  background: linear-gradient(180deg, #fff, #f5f5f5);
+}
+
+.rag-search {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid #dbe6f2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(0, 49, 98, 0.06);
+}
+
+.rag-search .title {
+  color: var(--accent-color);
+}
+
+.rag-search-description {
+  margin-bottom: 1.75rem;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.rag-search-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.rag-search-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.rag-search-field .input {
+  height: 50px;
+}
+
+.rag-search-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.rag-search .action-button {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+
+.rag-search .action-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rag-search button:focus-visible,
+.rag-search a:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+.rag-search-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  color: var(--accent-color);
+}
+
+.rag-search-spinner {
+  flex: 0 0 28px;
+  height: 28px;
+  background: url('../../../../images/rolling-dice-fast.svg') center / contain
+    no-repeat;
+}
+
+.rag-search-error {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.rag-search-result {
+  margin-top: 28px;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: 6px;
+  background: #f3f7fc;
+  animation: rag-search-reveal 400ms ease-out;
+}
+
+.rag-search-heading {
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.rag-search-answer {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+
+.rag-search-answer p,
+.rag-search-answer ul,
+.rag-search-answer ol {
+  margin: 0 0 12px;
+}
+
+.rag-search-answer ul,
+.rag-search-answer ol {
+  padding-left: 24px;
+}
+
+.rag-search-answer ul {
+  list-style: disc;
+}
+
+.rag-search-answer ol {
+  list-style: decimal;
+}
+
+.rag-search-answer .katex-display,
+.rag-search-answer pre {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.rag-search-answer .katex {
+  overflow-wrap: normal;
+}
+
+.rag-search-sources {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #dbe6f2;
+}
+
+.rag-search-sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+
+.rag-search-sources li {
+  padding: 8px 12px;
+  border: 1px solid #dbe6f2;
+  border-radius: 6px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.rag-search-sources a:hover {
+  text-decoration: underline;
+}
+
+.rag-search-kind {
+  margin-left: 8px;
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+
+@keyframes rag-search-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .rag-search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rag-search-spinner {
+    display: none;
+  }
+
+  .rag-search-result {
+    animation: none;
+  }
+}
+
+/* Let the shared publication card retain its own layout and styling. */
+.rag-search-sources li.rag-search-paper {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.rag-search-paper .paper {
+  margin-bottom: 0;
+}
+
+.rag-search-paper .paper-links {
+  flex-wrap: wrap;
+}
+
+.rag-search-sources li.rag-search-person {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 16px;
+}
+
+.rag-search-person .person-image {
+  flex-shrink: 0;
+  width: 160px;
+  min-height: 160px;
+  max-height: 160px;
+}
+
+.rag-search-person .person-image .image,
+.rag-search-person .person-image img {
+  max-width: 100%;
+}
+
+.rag-search-person .person-data {
+  min-width: 0;
+  max-width: 100%;
+}

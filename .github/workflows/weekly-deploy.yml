@@ -9,8 +9,11 @@ jobs:
   checkLinkedin:
     uses: ./.github/workflows/check-linkedin.yml
     secrets: inherit
-    
+
   deploy:
+    concurrency:
+      group: dice-website-production
+      cancel-in-progress: false
     needs: checkLinkedin
     runs-on: ubuntu-22.04
     env:
@@ -45,12 +48,15 @@ jobs:
         run: |
           rm ../data/**/_Example.ttl
           npm run papers
+      - name: Prepare RAG entity snapshot
+        run: node scripts/rag/build-entity-store.mjs
       - name: 'build (runs prebuild: fetch LinkedIn posts)'
         working-directory: ./scripts
         env:
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_ORG_ID: '88654324'
           LINKEDIN_VERSION: ${{ vars.LINKEDIN_VERSION}}
+          GATSBY_RAG_API_URL: ${{ vars.GATSBY_RAG_API_URL }}
           GATSBY_LINKEDIN_CLIENT_ID: ${{ vars.LINKEDIN_CLIENT_ID }}
         run: npm run build
       - name: prepare deploy
@@ -67,6 +73,12 @@ jobs:
         run: npx -y exoframe@6.2.0 -u -vvv -e https://dice-website.cs.upb.de -t "$EXO_TOKEN_DICE"
         env:
           EXO_TOKEN_DICE: ${{ secrets.EXO_TOKEN_DICE }}
+      - name: Sync RAG entities and report paper PDF ingestion
+        env:
+          RAG_INGESTION_URL: ${{ vars.RAG_INGESTION_URL }}
+          RAG_INGESTION_TOKEN: ${{ secrets.RAG_INGESTION_TOKEN }}
+          RAG_DEPLOYMENT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: node scripts/rag/trigger-ingestion.mjs
   uploadData:
     needs: deploy
     runs-on: ubuntu-latest

@@ -34,6 +34,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+data/rag/ingestion/
 jspm_packages/
 
 # Typescript v1 declaration files
@@ -72,3 +73,11 @@ yarn-error.log
 # ignore auto-generated papers files
 data/papers/*.ttl
 !data/papers/_Example.ttl
+
+data/rag/
+docs/rag/pipeline.png
+package-lock.json
+package.json
+__MACOSX/
+
+scripts/static/data/linkedin.json
