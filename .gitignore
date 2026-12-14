@@ -79,3 +79,5 @@ docs/rag/pipeline.png
 package-lock.json
 package.json
 __MACOSX/
+
+scripts/static/data/linkedin.json
