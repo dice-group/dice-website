@@ -21,7 +21,7 @@ export default function RagSearch() {
     setResult(null);
 
     const controller = new window.AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45000);
+    const timeout = setTimeout(() => controller.abort(), 180000);
 
     try {
       const response = await fetch(process.env.GATSBY_RAG_API_URL, {
@@ -62,7 +62,7 @@ export default function RagSearch() {
     } catch (err) {
       setError(
         err.name === 'AbortError'
-          ? 'No answer arrived within 45 seconds. The failing stage is unknown: ' +
+          ? 'No answer arrived within 180 seconds. The failing stage is unknown: ' +
               'search, answer generation, or the connection may be slow. Please try again.'
           : err instanceof TypeError
           ? 'Could not connect to the RAG server. Check your connection and try again. ' +
