@@ -8,6 +8,7 @@ import SEO from '../components/seo';
 import SideMenu from '../components/sidemenu';
 import Social from '../components/social';
 import LinkedInFeed from '../components/linkedinFeed';
+import RagSearch from '../components/RagSearch';
 
 export default function Home() {
   const heroRef = React.createRef();
@@ -79,6 +80,18 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {process.env.GATSBY_RAG_API_URL && (
+        <section
+          id="ask"
+          className="section rag-search-section"
+          aria-labelledby="ask-title"
+        >
+          <div className="container">
+            <RagSearch />
+          </div>
+        </section>
+      )}
 
       <section id="projects" className="hero has-background-light">
         <div className="hero-body">
