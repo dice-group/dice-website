@@ -31,8 +31,10 @@ workflows generate the full RDF entity store before building the site. After
 deployment they send it to the external service over HTTPS, then verify the
 synchronized count and report entity changes and paper ingestion statistics
 in the GitHub Actions summary. The service refreshes context for all records
-and updates vectors only for papers. New non-paper records need a separate
-index update for independent semantic retrieval.
+and maintains paper and PDF vectors. It also adds missing vectors for people,
+projects, groups, demos, partners, funders and awards and removes vectors for
+deleted records. Edits to existing non-paper records refresh context while
+preserving their embeddings.
 
 Set the `RAG_INGESTION_TOKEN` repository secret. The `RAG_INGESTION_URL`
 repository variable defaults to `https://dice-research.org/api/rag/ingestion`.

@@ -144,6 +144,15 @@ function reference(id, includeRole = true) {
   return { id, path: target?.path || null, data };
 }
 
+// Only searchable RDF classes get vectors. Roles and schema definitions
+// remain available for resolving references in context.
+const kinds = new Map(
+  ['Person', 'Group', 'Demo', 'Partner', 'Funder', 'Award'].map(type => [
+    schema + type,
+    type.toLowerCase(),
+  ])
+);
+kinds.set(schema + 'Publication', 'paper');
 const entities = Object.create(null);
 for (const id of Object.keys(raw).sort()) {
   const entity = raw[id];
@@ -155,16 +164,23 @@ for (const id of Object.keys(raw).sort()) {
       : reference(data[field]);
   }
   entities[id] = { id, path: entity.path, data };
-  if (entity.types.includes(`${schema}Publication`))
-    entities[id].kind = 'paper';
+  const kind = entity.types.map(type => kinds.get(type)).find(Boolean);
+  if (kind) entities[id].kind = kind;
   if (
     entity.types.some(
       type =>
         type === `${schema}Project` ||
         raw[type]?.types.includes(`${schema}ProjectType`)
     )
-  )
+  ) {
+    if (!kind) entities[id].kind = 'project';
     entities[id].staff = [];
+  }
+  if (
+    entities[id].kind !== 'paper' &&
+    (/[/#]example/i.test(id) || /^example( |$)/i.test(data.name || ''))
+  )
+    delete entities[id].kind;
 }
 for (const entity of Object.values(raw)) {
   if (!entity.types.includes(`${schema}Person`)) continue;
