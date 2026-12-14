@@ -1,0 +1,30 @@
+---
+date: '2026-12-07'
+title: 'Distribution- and Correlation-Aware Fact Checking for Numerical and Temporal Literals in Knowledge Graphs'
+type: 'Master'
+supervisor: dice:UmairQudus
+contact: dice:UmairQudus
+---
+
+### Background 
+
+Knowledge Graphs (KGs) store vast amounts of structured information, yet they frequently suffer from inaccuracies, outdated entries, and extraction errors. 
+While existing fact-checking and link prediction models excel at verifying relational triples between entities, triples involving literal values—such as numerical attributes and dates—are often overlooked or poorly handled. 
+Erroneous literals caused by unit mismatches, typos, or extraction artifacts can severely degrade downstream reasoning, creating a strong need for specialized verification methods that go beyond standard graph topology.
+
+### Your Task
+In this thesis, you will design and evaluate a fact-checking framework specifically tailored to validating numerical and temporal literals in Knowledge Graphs. 
+Building upon existing literal prediction approaches (such as https://papers.dice-research.org/2026/WISE_Literal_Embeddings/public.pdf) as a baseline, you will extend literal verification with two core statistical mechanisms: modeling property-level probability distributions (e.g., Gaussian or log-normal distributions conditioned on entity types) to detect univariate anomalies, and capturing inter-property relationships across co-occurring attributes of the same entity (such as temporal ordering or functional dependencies between literals). 
+The goal is to combine these univariate and multivariate signals to accurately distinguish valid literal assertions from subtle factual errors on standard KG benchmarks.
+
+### Your Profile 
+- Proficiency in Python and data science / machine learning libraries (e.g., PyTorch, scikit-learn, SciPy)
+- Familiarity with Knowledge Graphs, RDF, or graph embeddings
+- Interest in statistical modeling, anomaly detection, and neuro-symbolic AI
+
+
+### References and helpful material
+
+1. https://papers.dice-research.org/2026/WISE_Literal_Embeddings/public.pdf
+2. Kristiadi, A., Khan, M. A., Lukovnikov, D., Lehmann, J., & Fischer, A. (2019): Incorporating Literals into Knowledge Graph Embeddings. (ISWC 2019) https://doi.org/10.1007/978-3-030-30793-6_20
+3. Melo, A., & Paulheim, H. (2020): Automatic Detection of Relation Assertion Errors and Induction of Relation Constraints. (Semantic Web Journal)
