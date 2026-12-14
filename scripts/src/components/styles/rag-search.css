@@ -67,12 +67,10 @@
 }
 
 .rag-search-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #dbe6f2;
-  border-top-color: var(--primary-color);
-  border-radius: 50%;
-  animation: rag-search-spin 800ms linear infinite;
+  flex: 0 0 28px;
+  height: 28px;
+  background: url('../../../../images/rolling-dice-fast.svg') center / contain
+    no-repeat;
 }
 
 .rag-search-error {
@@ -175,12 +173,6 @@
   }
 }
 
-@keyframes rag-search-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @media (max-width: 640px) {
   .rag-search-form {
     flex-direction: column;
@@ -189,8 +181,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rag-search-result,
   .rag-search-spinner {
+    display: none;
+  }
+
+  .rag-search-result {
     animation: none;
   }
 }
