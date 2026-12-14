@@ -24,11 +24,16 @@ Ask DICE on the homepage. Use a public endpoint such as `/api/rag` if a proxy
 routes that path to a separate service. For GitHub Actions, set the repository
 variable of the same name. Leave it unset to hide the form.
 
-## Paper PDF ingestion
+## Entity synchronization and paper PDF ingestion
 
-Both deployment workflows prepare paper metadata from the generated RDF before
-building the site. After deployment, they send the papers to the external
-ingestion service and report the result in the GitHub Actions summary.
+Deploy the snapshot-capable RAG service before enabling this client. Both
+workflows generate the full RDF entity store before building the site. After
+deployment they send it to the external service over HTTPS, then verify the
+synchronized count and report entity changes and paper ingestion statistics
+in the GitHub Actions summary. The service refreshes context for all records
+and updates vectors only for papers. New non-paper records need a separate
+index update for independent semantic retrieval.
+
 Set the `RAG_INGESTION_TOKEN` repository secret. The `RAG_INGESTION_URL`
 repository variable defaults to `https://dice-research.org/api/rag/ingestion`.
 Ingestion runs independently of the Ask DICE form.

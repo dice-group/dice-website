@@ -26,7 +26,7 @@ const response = await fetch(endpoint, {
     authorization: `Bearer ${token}`,
     'content-type': 'application/json',
   },
-  body: JSON.stringify({ deployment, papers }),
+  body: JSON.stringify({ deployment, entities }),
   signal: AbortSignal.timeout(60000),
 });
 if (
@@ -53,13 +53,17 @@ while (Date.now() < deadline) {
     ['complete', 'failed', 'disabled'].includes(report.status)
   ) {
     const summary = [
-      '### Paper PDF ingestion',
+      '### Entity synchronization and paper PDF ingestion',
       '',
       `Status: ${report.status}`,
       '',
       '| Metric | Count |',
       '| --- | ---: |',
       ...Object.entries({
+        'Entities synchronized (including papers)': report.entitiesSynced,
+        'Entities added': report.entitiesAdded,
+        'Entities updated': report.entitiesUpdated,
+        'Entities removed': report.entitiesRemoved,
         'Papers found': report.papersFound,
         'With PDF URL': report.withPdfUrl,
         'Already unchanged': report.alreadyUnchanged,
@@ -80,6 +84,8 @@ while (Date.now() < deadline) {
       throw new Error(
         `Paper ingestion ${report.status}; inspect RAG container logs`
       );
+    if (report.entitiesSynced !== Object.keys(entities).length)
+      throw new Error('RAG did not confirm the full entity snapshot');
     process.exit(0);
   }
   console.log(
