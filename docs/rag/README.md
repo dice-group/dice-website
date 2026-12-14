@@ -355,11 +355,13 @@ Regular and weekly deployments refresh context for existing entities through
 the ingestion endpoint. Role, contact and membership changes take effect after
 successful ingestion. The worker reconciles people, projects, groups, demos,
 partners, funders and awards against Qdrant by URI. It embeds missing records
-and removes website vectors for deleted URIs. Existing non-paper vectors are
-preserved, so a change to searchable text such as a new name or topic needs a
-rebuild to affect semantic ranking. The current details are available for
-context immediately after sync. Older snapshots without entity types and
-paper-only requests skip non-paper vector changes. For a full rebuild, run
+and removes website vectors for deleted URIs. A name change updates the vector
+at the same point ID, including any alternate names for shared URIs. Whitespace
+changes and edits to other fields refresh context without changing semantic
+ranking. Rebuild to include changes to topics or descriptions in ranking.
+
+Older snapshots without entity types and paper-only requests skip non-paper
+vector changes. For a full rebuild, run
 
 ```bash
 npm --prefix scripts run rag:entities

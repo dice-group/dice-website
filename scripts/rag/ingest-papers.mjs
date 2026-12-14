@@ -48,6 +48,7 @@ const report = {
   chunksRemoved: 0,
   metadataUpdated: 0,
   entityVectorsAdded: 0,
+  entityVectorsRenamed: 0,
   entityVectorsRemoved: 0,
   papersRemoved: 0,
 };
@@ -152,6 +153,9 @@ async function main() {
       with_vector: false,
       with_payload: [
         'kind',
+        'name',
+        'alternateNames',
+        'source',
         'uri',
         'paperUri',
         'generation',
@@ -164,7 +168,7 @@ async function main() {
     });
     for (const point of result.points) {
       if (kinds.includes(point.payload.kind))
-        indexed.set(point.payload.uri, point.id);
+        indexed.set(point.payload.uri, point);
       else if (point.payload.kind === 'paper')
         metadata.set(point.payload.uri, point);
       else {

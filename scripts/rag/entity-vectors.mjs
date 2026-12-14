@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 export const kinds = [
   'person',
@@ -20,8 +21,15 @@ export function pointId(value) {
   )}-${h.slice(20, 32)}`;
 }
 
-function searchText({ kind, data }, name) {
+const cleanName = value =>
+  String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ');
+
+function searchText({ kind, data }, name, alternateNames) {
   const lines = [`Type: ${kind}`, `Name: ${name}`];
+  if (alternateNames.length)
+    lines.push(`Other names: ${alternateNames.join(', ')}`);
   for (const field of [
     'tagline',
     'content',
@@ -65,20 +73,33 @@ export async function syncEntityVectors({
   if (!targets.length) return;
   for (const entity of targets) {
     const { id: uri, kind, data } = entity;
-    if (indexed.has(uri)) continue;
-    const name = data.name || data.title || uri;
-    const text = searchText(entity, name);
+    const previous = indexed.get(uri);
+    const id = pointId(uri);
+    if (previous && previous.id !== id) continue;
+    const name = cleanName(data.name) || cleanName(data.title) || uri;
+    const alternateNames = (data.alternateNames || []).map(cleanName).sort();
+    if (
+      previous &&
+      cleanName(previous.payload.name) === name &&
+      isDeepStrictEqual(previous.payload.alternateNames || [], alternateNames)
+    )
+      continue;
+    const text = searchText(entity, name, alternateNames);
     const vector = await embed(text);
     await client.upsert(collection, {
       wait: true,
       points: [
         {
-          id: pointId(uri),
+          id,
           vector,
           payload: {
             uri,
             kind,
             name,
+            ...(alternateNames.length && { alternateNames }),
+            ...(previous?.payload.source && {
+              source: previous.payload.source,
+            }),
             text,
             contentHash: hash(text),
             embeddingModel: model,
@@ -86,13 +107,14 @@ export async function syncEntityVectors({
         },
       ],
     });
-    report.entityVectorsAdded++;
+    if (previous) report.entityVectorsRenamed++;
+    else report.entityVectorsAdded++;
   }
 
   // Delete only points owned by the website indexer. A URI can have more
   // than one RDF type, so presence in the full snapshot wins over its kind.
   const removed = [];
-  for (const [uri, id] of indexed) {
+  for (const [uri, { id }] of indexed) {
     if (
       typeof uri === 'string' &&
       uri.startsWith('https://dice-research.org/') &&
