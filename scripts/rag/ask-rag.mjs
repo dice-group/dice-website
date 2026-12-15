@@ -13,13 +13,29 @@ const client = new OpenAI({
 });
 
 const MODEL = process.env.LLM_MODEL || 'general-purpose';
+const ANSWER_FORMAT = {
+  type: 'json_schema',
+  json_schema: {
+    name: 'rag_answer',
+    strict: true,
+    schema: {
+      type: 'object',
+      properties: {
+        answer: { type: 'string' },
+        sourceNumbers: { type: 'array', items: { type: 'integer' } },
+      },
+      required: ['answer', 'sourceNumbers'],
+      additionalProperties: false,
+    },
+  },
+};
 
 export async function askLlm(question, context) {
   return ragStage('llm', () => generateAnswer(question, context));
 }
 
 async function generateAnswer(question, context) {
-  const response = await client.chat.completions.create({
+  const request = {
     model: MODEL,
 
     messages: [
@@ -64,7 +80,25 @@ ${context}
         `.trim(),
       },
     ],
-  });
+  };
+  let response;
+  try {
+    response = await client.chat.completions.create({
+      ...request,
+      response_format: ANSWER_FORMAT,
+    });
+  } catch (error) {
+    // Some compatible endpoints only accept prompt-based formatting.
+    if (
+      ![400, 422].includes(error.status) ||
+      !/response_format|json_schema|structured outputs?/i.test(
+        `${error.param} ${error.message}`
+      )
+    ) {
+      throw error;
+    }
+    response = await client.chat.completions.create(request);
+  }
 
   const choice = response.choices?.[0];
   if (choice?.finish_reason && choice.finish_reason !== 'stop') {
@@ -84,10 +118,22 @@ ${context}
   let result;
   try {
     result = JSON.parse(json);
-  } catch {
+  } catch (error) {
+    // The server logs the cause with the request ID. Keep it out of the public message.
+    const position = Number(error.message.match(/position (\d+)/)?.[1] ?? 0);
+    const start = Math.max(0, Math.min(position - 512, json.length - 1024));
     throw new RagError(
       'LLM_INVALID_JSON',
-      'LLM returned invalid answer JSON. Please try again.'
+      'LLM returned invalid answer JSON. Please try again.',
+      502,
+      {
+        model: MODEL,
+        completionId: response.id,
+        parseError: error.message,
+        length: json.length,
+        excerptStart: start,
+        excerpt: json.slice(start, start + 1024),
+      }
     );
   }
   if (

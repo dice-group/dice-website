@@ -449,8 +449,22 @@ docker ps
 RAG logs:
 
 ```bash
-docker compose -f compose.rag.yml logs -f rag
+docker compose --env-file scripts/.env -f compose.rag.yml logs -f rag
 ```
+
+To investigate a failed answer, replace `REQUEST_ID` with the ID shown in the browser.
+
+```bash
+docker compose --env-file scripts/.env -f compose.rag.yml logs rag | grep -F -A 30 'RAG request REQUEST_ID failed'
+```
+
+For `LLM_INVALID_JSON`, the server logs the parser message, model, completion ID
+when available, response length and up to 1,024 characters of the answer around
+the error. Treat logs as sensitive because answers may repeat user input.
+The browser receives only the public error, code and request ID.
+
+The backend requests a strict JSON schema. If the provider rejects the format
+with HTTP 400 or 422, it tries once without the schema and still validates the answer.
 
 Restart without rebuilding:
 
