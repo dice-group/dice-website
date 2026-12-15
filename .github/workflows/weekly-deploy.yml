@@ -31,7 +31,7 @@ jobs:
 
       - name: configure DNS server
         run: |
-          sudo mkdir /usr/lib/systemd/resolved.conf.d
+          sudo mkdir -p /usr/lib/systemd/resolved.conf.d
           echo "[Resolve]" > resolved.conf
           echo "DNS=8.8.8.8" >> resolved.conf
           sudo mv resolved.conf /usr/lib/systemd/resolved.conf.d/resolved.conf
@@ -95,7 +95,7 @@ jobs:
           node-version: '14'
       - name: configure DNS server
         run: |
-          sudo mkdir /usr/lib/systemd/resolved.conf.d
+          sudo mkdir -p /usr/lib/systemd/resolved.conf.d
           echo "[Resolve]" > resolved.conf
           echo "DNS=8.8.8.8" >> resolved.conf
           sudo mv resolved.conf /usr/lib/systemd/resolved.conf.d/resolved.conf
