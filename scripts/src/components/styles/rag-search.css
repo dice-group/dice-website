@@ -1,61 +1,145 @@
-.rag-search-section {
-  background: linear-gradient(180deg, #fff, #f5f5f5);
-}
-
 .rag-search {
-  padding: clamp(1.25rem, 4vw, 3rem);
-  border: 1px solid #dbe6f2;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(0, 49, 98, 0.06);
+  --inset: clamp(12px, 2vw, 24px);
+  position: fixed;
+  right: var(--inset);
+  bottom: var(--inset);
+  z-index: 40;
+  color: #374151;
 }
 
-.rag-search .title {
-  color: var(--accent-color);
-}
-
-.rag-search-description {
-  margin-bottom: 1.75rem;
-  color: #4b5563;
-  line-height: 1.6;
-}
-
-.rag-search-form {
+.rag-launcher {
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.rag-search-field {
-  flex: 1;
-  min-width: 0;
-}
-
-.rag-search-field .input {
+  align-items: center;
+  gap: 10px;
   height: 50px;
-}
-
-.rag-search-field label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 600;
-  color: var(--accent-color);
-}
-
-.rag-search .action-button {
-  flex-shrink: 0;
-  margin-bottom: 8px;
-}
-
-.rag-search .action-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  padding: 0 20px;
+  border-radius: 25px;
+  color: var(--bright-text-color);
+  background: var(--primary-color);
+  box-shadow: 0 4px 16px rgba(0, 49, 98, 0.25);
 }
 
 .rag-search button:focus-visible,
 .rag-search a:focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 3px;
+}
+
+.rag-panel:not([hidden]) {
+  position: absolute;
+  right: 0;
+  bottom: 62px;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100vw - 2 * var(--inset));
+  height: min(600px, 100vh - 62px - 2 * var(--inset));
+  height: min(600px, 100dvh - 62px - 2 * var(--inset));
+  border: 1px solid #dbe6f2;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 10px 36px rgba(0, 49, 98, 0.18);
+  font-size: 0.9375rem;
+}
+
+.rag-header,
+.rag-search-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent-color);
+}
+
+.rag-header {
+  padding: 6px 10px 6px 20px;
+  border-bottom: 1px solid #dbe6f2;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.rag-header h2 {
+  color: var(--primary-color);
+}
+
+.rag-header button,
+.rag-search-form button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
+}
+
+.rag-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  padding: 20px;
+}
+
+.rag-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  gap: 8px;
+}
+
+.rag-welcome h3 {
+  margin-top: 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-color);
+}
+
+.rag-welcome button,
+.rag-question {
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.rag-welcome button {
+  border: 1px solid #dbe6f2;
+  text-align: left;
+}
+
+.rag-welcome button:hover,
+.rag-question {
+  background: #f3f7fc;
+  color: var(--accent-color);
+}
+
+.rag-question {
+  margin-bottom: 20px;
+}
+
+.rag-search-form {
+  margin: 10px 16px 16px;
+  border: 1px solid #bccfe4;
+  border-radius: 6px;
+}
+
+.rag-search-form:focus-within {
+  border-color: var(--primary-color);
+}
+
+.rag-search-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.rag-header button:hover,
+.rag-search-form button {
+  color: var(--primary-color);
+}
+
+.rag-search-form button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
 }
 
 .rag-search-loading {
@@ -82,10 +166,6 @@
 }
 
 .rag-search-result {
-  margin-top: 28px;
-  padding: clamp(1rem, 3vw, 1.75rem);
-  border-radius: 6px;
-  background: #f3f7fc;
   animation: rag-search-reveal 400ms ease-out;
 }
 
@@ -173,13 +253,6 @@
   }
 }
 
-@media (max-width: 640px) {
-  .rag-search-form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rag-search-spinner {
     display: none;
@@ -213,16 +286,24 @@
   padding: 16px;
 }
 
-.rag-search-person .person-image {
-  flex-shrink: 0;
-  width: 160px;
-  min-height: 160px;
-  max-height: 160px;
+.rag-search-person .person-info {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.rag-search-person .person-image .image,
-.rag-search-person .person-image img {
+.rag-search-person .person-info .person-image {
+  flex: none;
+  margin: 0 0 12px;
+  height: 96px;
+  width: 96px;
+  min-height: 0;
+}
+
+.rag-search-person .person-image > .image,
+.rag-search-person .person-image > img {
   max-width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .rag-search-person .person-data {

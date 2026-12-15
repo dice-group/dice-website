@@ -1,4 +1,23 @@
+const fs = require('fs');
 const path = require('path');
+
+// Only expose the public Ask DICE endpoint from the backend's local .env.
+if (
+  process.env.NODE_ENV === 'development' &&
+  !process.env.GATSBY_ACTIVE_ENV &&
+  process.env.GATSBY_RAG_API_URL === undefined
+) {
+  const dotenv = require('dotenv');
+  const readEnv = filename => {
+    const file = path.join(__dirname, filename);
+    return fs.existsSync(file) ? dotenv.parse(fs.readFileSync(file)) : {};
+  };
+
+  if (readEnv('.env.development').GATSBY_RAG_API_URL === undefined) {
+    const endpoint = readEnv('.env').GATSBY_RAG_API_URL;
+    if (endpoint) process.env.GATSBY_RAG_API_URL = endpoint;
+  }
+}
 
 module.exports = {
   siteMetadata: {

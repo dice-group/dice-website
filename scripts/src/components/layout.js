@@ -7,6 +7,7 @@ import Footer from './footer';
 import Header from './header';
 import Image from './image';
 import './styles/main.css';
+import RagSearch from './RagSearch';
 import Table from './table';
 
 // components that are exposed to MDX files
@@ -25,6 +26,7 @@ export default function Layout({ children, withContainer = true }) {
           <>{children}</>
         )}
         <Footer />
+        {process.env.GATSBY_RAG_API_URL && <RagSearch />}
       </MDXProvider>
     </MdxEmbedProvider>
   );

@@ -20,9 +20,13 @@ gatsby develop
 ## Optional Ask DICE search
 
 Set `GATSBY_RAG_API_URL` before starting Gatsby or building the site to display
-Ask DICE on the homepage. Use a public endpoint such as `/api/rag` if a proxy
+the Ask DICE popup across the site. Use a public endpoint such as `/api/rag` if a proxy
 routes that path to a separate service. For GitHub Actions, set the repository
-variable of the same name. Leave it unset to hide the form.
+variable of the same name. Leave it unset to hide the popup.
+
+During local development, Gatsby also reads `GATSBY_RAG_API_URL` from
+`scripts/.env` if neither the shell nor `scripts/.env.development` sets it.
+Restart `gatsby develop` after changing the endpoint.
 
 ## Entity synchronization and paper PDF ingestion
 
