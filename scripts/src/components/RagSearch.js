@@ -1,27 +1,49 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import fetch from 'isomorphic-unfetch';
-import Paper from './papers/paper';
-import PersonInfo from './personInfo';
-import RagAnswer from './RagAnswer';
+import { FiMessageCircle, FiSend, FiX } from 'react-icons/fi';
 import './styles/rag-search.css';
 
+const RagResult = React.lazy(() => import('./RagResult'));
+
+const examples = [
+  'What is Clifford algebra?',
+  'Who researches knowledge graphs?',
+  'Find papers on question answering.',
+];
+
 export default function RagSearch() {
+  const [open, setOpen] = useState(false);
+  const launcher = useRef(null);
+  const input = useRef(null);
+  const body = useRef(null);
+  const [submitted, setSubmitted] = useState('');
   const [question, setQuestion] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function submit(event) {
-    event.preventDefault();
+  useEffect(() => {
+    if (open) input.current.focus();
+  }, [open]);
 
+  function close() {
+    setOpen(false);
+    launcher.current.focus();
+  }
+
+  async function ask(question) {
     if (loading || !question.trim()) return;
 
+    body.current.scrollTop = 0;
+    input.current.focus();
+    setSubmitted(question.trim());
+    setQuestion('');
     setLoading(true);
     setError('');
     setResult(null);
 
     const controller = new window.AbortController();
-    const timeout = setTimeout(() => controller.abort(), 45000);
+    const timeout = setTimeout(() => controller.abort(), 180000);
 
     try {
       const response = await fetch(process.env.GATSBY_RAG_API_URL, {
@@ -60,9 +82,10 @@ export default function RagSearch() {
 
       setResult(data);
     } catch (err) {
+      setQuestion(draft => draft || question);
       setError(
         err.name === 'AbortError'
-          ? 'No answer arrived within 45 seconds. The failing stage is unknown: ' +
+          ? 'No answer arrived within 180 seconds. The failing stage is unknown: ' +
               'search, answer generation, or the connection may be slow. Please try again.'
           : err instanceof TypeError
           ? 'Could not connect to the RAG server. Check your connection and try again. ' +
@@ -76,141 +99,110 @@ export default function RagSearch() {
   }
 
   return (
-    <div className="rag-search">
-      <h2 id="ask-title" className="title">
-        Ask DICE
-      </h2>
-      <p id="ask-description" className="rag-search-description">
-        Explore our research. Ask a question about projects, publications or
-        people.
-      </p>
-      <form onSubmit={submit} className="rag-search-form">
-        <div className="rag-search-field">
-          <label htmlFor="rag-question">Your question</label>
-          <input
-            id="rag-question"
-            className="input papers-filter"
-            type="text"
-            value={question}
-            onChange={event => setQuestion(event.target.value)}
-            placeholder="e.g. Which projects work on entity linking?"
-            aria-describedby="ask-description"
-            required
-          />
-        </div>
-        <button
-          className="action-button"
-          type="submit"
-          disabled={loading || !question.trim()}
-        >
-          {loading ? 'Searching…' : 'Ask DICE'}
-        </button>
-      </form>
-
-      <div role="status" aria-live="polite" aria-atomic="true">
-        {loading && (
-          <p className="rag-search-loading">
-            <span className="rag-search-spinner" aria-hidden="true" />
-            Searching the DICE website…
-          </p>
+    <div
+      className="rag-search"
+      onKeyDown={event => {
+        if (open && event.key === 'Escape') close();
+      }}
+    >
+      <button
+        ref={launcher}
+        type="button"
+        className="rag-launcher"
+        aria-expanded={open}
+        aria-controls="ask"
+        onClick={() => {
+          if (open) close();
+          else setOpen(true);
+        }}
+      >
+        {open ? (
+          <>
+            <FiX aria-hidden="true" /> Close
+          </>
+        ) : (
+          <>
+            Ask DICE <FiMessageCircle aria-hidden="true" />
+          </>
         )}
-      </div>
-      {error && (
-        <p className="rag-search-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div aria-live="polite" aria-busy={loading}>
-        {result && (
-          <div className="rag-search-result">
-            <h3 className="rag-search-heading">Answer</h3>
-            <RagAnswer answer={result.answer} />
-            {result.sources?.length > 0 && (
-              <div className="rag-search-sources">
-                <h3 className="rag-search-heading">Sources</h3>
-                <ul>
-                  {result.sources.map(source => (
-                    <li
-                      key={source.chunkId || source.uri}
-                      className={
-                        ['paper', 'paper_chunk'].includes(source.kind) &&
-                        source.paper
-                          ? 'rag-search-paper'
-                          : source.kind === 'person' && source.person
-                          ? 'rag-search-person'
-                          : undefined
-                      }
-                    >
-                      {['paper', 'paper_chunk'].includes(source.kind) &&
-                      source.paper ? (
-                        <>
-                          <Paper data={source.paper} />
-                          {source.pages && source.pdfUrl && (
-                            <div>
-                              PDF pages{' '}
-                              {source.pageRanges.map((range, index) => (
-                                <React.Fragment
-                                  key={`${range.start}-${range.end}`}
-                                >
-                                  {index > 0 && ', '}
-                                  <a
-                                    href={`${
-                                      source.pdfUrl.split('#')[0]
-                                    }#page=${range.start}`}
-                                  >
-                                    {range.start === range.end
-                                      ? range.start
-                                      : `${range.start}–${range.end}`}
-                                  </a>
-                                </React.Fragment>
-                              ))}
-                            </div>
-                          )}
-                          {source.sections?.length > 0 && (
-                            <div>Sections: {source.sections.join('; ')}</div>
-                          )}
-                          {source.kind === 'paper_chunk' && source.pdfUrl && (
-                            <a
-                              href={`${source.pdfUrl.split('#')[0]}#page=${
-                                source.pageStart
-                              }`}
-                            >
-                              PDF pages {source.pageStart}–{source.pageEnd}
-                              {source.subsection || source.section
-                                ? ` · ${source.subsection || source.section}`
-                                : ''}
-                            </a>
-                          )}
-                        </>
-                      ) : source.kind === 'person' && source.person ? (
-                        <>
-                          <PersonInfo data={source.person} />
-                          <a href={source.path || source.uri}>
-                            View full profile<span aria-hidden="true"> ↗</span>
-                          </a>
-                        </>
-                      ) : (
-                        <>
-                          <a href={source.path || source.uri}>
-                            {source.name || source.uri}
-                            <span aria-hidden="true"> ↗</span>
-                          </a>
-                          {source.kind && (
-                            <span className="rag-search-kind">
-                              {source.kind}
-                            </span>
-                          )}
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+      </button>
+      <section
+        id="ask"
+        className="rag-panel"
+        role="dialog"
+        aria-labelledby="ask-title"
+        hidden={!open}
+      >
+        <div className="rag-header">
+          <h2 id="ask-title">Ask DICE</h2>
+          <button type="button" aria-label="Close Ask DICE" onClick={close}>
+            <FiX aria-hidden="true" />
+          </button>
+        </div>
+        <div className="rag-body" ref={body}>
+          {!submitted ? (
+            <div className="rag-welcome">
+              <p>Ask about DICE projects, publications or people.</p>
+              <h3>Example questions</h3>
+              {examples.map(example => (
+                <button
+                  type="button"
+                  key={example}
+                  onClick={() => ask(example)}
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="rag-question">{submitted}</p>
+          )}
+          <div role="status" aria-live="polite" aria-atomic="true">
+            {loading && (
+              <p className="rag-search-loading">
+                <span className="rag-search-spinner" aria-hidden="true" />
+                Searching the DICE website…
+              </p>
             )}
           </div>
-        )}
-      </div>
+          {error && (
+            <p className="rag-search-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div aria-live="polite" aria-busy={loading}>
+            {result && (
+              <React.Suspense fallback={<p>Loading answer…</p>}>
+                <RagResult result={result} />
+              </React.Suspense>
+            )}
+          </div>
+        </div>
+        <form
+          className="rag-search-form"
+          onSubmit={event => {
+            event.preventDefault();
+            ask(question);
+          }}
+        >
+          <input
+            ref={input}
+            aria-label="Your question"
+            value={question}
+            onChange={event => setQuestion(event.target.value)}
+            placeholder="Ask a question…"
+            required
+          />
+          <button
+            type="submit"
+            aria-label="Send question"
+            disabled={loading || !question.trim()}
+          >
+            <FiSend aria-hidden="true" />
+          </button>
+        </form>
+      </section>
     </div>
   );
 }
