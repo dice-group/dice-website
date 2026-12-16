@@ -6,11 +6,11 @@ dice:DanielVollmers a schema:Person ;
   schema:familyName "Vollmers" ;
   schema:namePrefix "Dr. rer. nat." ;
   schema:role dice:SeniorResearcher ;
-  schema:phone <tel:+49-525-16-05186> ;
+  schema:phone <tel:+49-525-16-05198> ;
   schema:fax <tel:> ;
   schema:email <mailto:daniel.vollmers@uni-paderborn.de> ;
   schema:chat "@vdaniel:chat.dice-research.org" ;
-  schema:office "FU.329" ;
+  schema:office "F1.304" ;
   schema:photo "vollmers.jpg" ;
   schema:project dice:SPEAKER, dice:LIMBO, dice:SOLIDE, dice:PORQUE, dice:KIAM;
   schema:content """""" .
