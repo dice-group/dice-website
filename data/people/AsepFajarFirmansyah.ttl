@@ -10,13 +10,13 @@ dice:AsepFajarFirmansyah a schema:Person ;
   schema:name "Asep Fajar Firmansyah" ;
   schema:namePrefix "" ;
   schema:familyName "Firmansyah" ;
-  schema:role dice:ResearchStaff ;
+  schema:role dice:ExternalStudent ;
   schema:phone <tel:+49-525-16-05185> ;
   schema:fax <tel:> ;
   schema:email <mailto:asep.fajar.firmansyah@uni-paderborn.de> ;
   schema:chat "@asepff:chat.dice-research.org" ;
   schema:project dice:ClimatebOWL, dice:ENEXA ;
-  schema:office "FU.335" ;
+  schema:office "FU.401" ;
   schema:photo "firmansyah.jpg" ;
   schema:content """
 
